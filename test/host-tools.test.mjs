@@ -162,5 +162,17 @@ listeners.get('agent/created')({ agent: { id: 'child-sess2', session: { header: 
 assert.equal((await mysql.getSelection({ sessionId: 'child-sess2' })).enabled, false)
 await mysql.selectConnection({ sessionId: 'parent-sess', enabled: true })
 
+// ── 新会话默认值在建立时快照：改动默认不影响已建立的既有会话 ─────────────────
+await mysql.saveConnection({ defaults: { newSessionEnabled: true, defaultConnectionId: '' } })
+listeners.get('agent/created')({ agent: { id: 'snap-old', session: { header: {} } } })
+assert.equal((await mysql.getSelection({ sessionId: 'snap-old' })).enabled, true)
+await mysql.saveConnection({ defaults: { newSessionEnabled: false, defaultConnectionId: '' } })
+assert.equal((await mysql.getSelection({ sessionId: 'snap-old' })).enabled, true)
+// 改动后新建的会话取新默认
+listeners.get('agent/created')({ agent: { id: 'snap-new', session: { header: {} } } })
+assert.equal((await mysql.getSelection({ sessionId: 'snap-new' })).enabled, false)
+// 恢复默认，避免影响后续
+await mysql.saveConnection({ defaults: { newSessionEnabled: true, defaultConnectionId: '' } })
+
 await fs.rm(tempHome, { recursive: true, force: true })
 console.log('Host tools and session routing tests passed')
