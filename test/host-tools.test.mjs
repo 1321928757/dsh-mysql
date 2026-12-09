@@ -122,5 +122,45 @@ listeners.get('agent/disposed')({ agent: { id: 'legacy' } })
 const deleted = await mysql.deleteConnection({ connectionId: 'source-prod' })
 assert.equal(deleted.ok, true)
 assert.deepEqual((await selection('multi')).connectionIds, ['source-dev'])
+
+// ── 新会话默认设置（经 saveConnection 复用端点；读取经 getSelection includeDefaults）──────
+const defaults0 = await mysql.getSelection({ sessionId: 'probe', includeDefaults: true })
+assert.equal(defaults0.ok, true)
+assert.equal(defaults0.defaults.newSessionEnabled, true)
+assert.equal(defaults0.defaults.defaultConnectionId, '')
+const setD = await mysql.saveConnection({ defaults: { newSessionEnabled: false, defaultConnectionId: 'source-dev' } })
+assert.equal(setD.ok, true)
+assert.equal(setD.defaults.newSessionEnabled, false)
+assert.equal(setD.defaults.defaultConnectionId, 'source-dev')
+assert.equal((await mysql.saveConnection({ defaults: { defaultConnectionId: 'missing' } })).ok, false)
+// 单选：设为另一条会替换上一条
+await mysql.saveConnection({ defaults: { defaultConnectionId: 'source-dev' } })
+assert.equal((await mysql.getSelection({ sessionId: 'probe', includeDefaults: true })).defaults.defaultConnectionId, 'source-dev')
+// 恢复默认开启、默认空，避免影响后续断言
+await mysql.saveConnection({ defaults: { newSessionEnabled: true, defaultConnectionId: '' } })
+
+// ── 子 Agent 继承父会话数据源 ──────────────────────────────────────────────
+await replace('parent-sess', ['source-dev'])
+listeners.get('agent/created')({ agent: { id: 'child-sess', session: { header: { parentSession: 'parent-sess' } } } })
+assert.deepEqual((await selection('child-sess')).connectionIds, ['source-dev'])
+
+// ── 会话级开关（经 selectConnection 复用端点）：关闭后工具拒绝 ───────────────
+const offRes = await mysql.selectConnection({ sessionId: 'child-sess', enabled: false })
+assert.equal(offRes.ok, true)
+assert.equal(offRes.enabled, false)
+const closedExec = await tools.get('mysql_query').execute({ sql: 'SELECT 1' }, { agent: { id: 'child-sess' } })
+assert.match(closedExec.error, /已关闭/)
+const onRes = await mysql.selectConnection({ sessionId: 'child-sess', enabled: true })
+assert.equal(onRes.enabled, true)
+const enabledExec = await tools.get('mysql_query').execute({ sql: 'SELECT 1' }, { agent: { id: 'child-sess' } })
+assert.equal(enabledExec.ok, false) // 无实际服务器：连接失败，但已越过开关判定
+assert.doesNotMatch(String(enabledExec.error), /已关闭/)
+
+// 子 Agent 继承父会话的开关状态（父显式关闭 → 新子会话默认关闭）
+await mysql.selectConnection({ sessionId: 'parent-sess', enabled: false })
+listeners.get('agent/created')({ agent: { id: 'child-sess2', session: { header: { parentSession: 'parent-sess' } } } })
+assert.equal((await mysql.getSelection({ sessionId: 'child-sess2' })).enabled, false)
+await mysql.selectConnection({ sessionId: 'parent-sess', enabled: true })
+
 await fs.rm(tempHome, { recursive: true, force: true })
 console.log('Host tools and session routing tests passed')
