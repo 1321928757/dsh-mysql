@@ -139,14 +139,14 @@ const materialized = bootEntries[0].factory((specifier) => {
 })
 
 test('物化后导出 Cordis 插件形状（inject + apply）', () => {
-  assert.deepEqual(materialized.inject, ['remote', 'timer'])
+  assert.deepEqual(materialized.inject, ['remote'])
   assert.equal(typeof materialized.apply, 'function')
 })
 
 // ── 驱动 apply，捕获 contribution 与槽位注册 ───────────────────────────────
 const METHODS = ['listConnections', 'getSelection', 'selectConnection', 'saveConnection', 'deleteConnection', 'testConnection', 'listTables']
 
-function createHarness() {
+function createHarness(remoteKey = 'remote:mysql') {
   const state = { contribution: null, slots: [], effects: [], unmounted: 0, applied: 0 }
   const remote = {
     async $mount(contribution) {
@@ -169,19 +169,26 @@ function createHarness() {
     },
   }
   const ctx = {
-    get: (key) => (key === 'slots' ? slots : key === 'remote' ? remote : key === 'remote.mysql' ? api : undefined),
+    get: (key) => (key === 'slots' ? slots : key === 'remote' ? remote : key === remoteKey ? api : undefined),
     effect: (fn) => { state.effects.push(fn); return () => {} },
-    timeout: () => () => {},
   }
   return { state, ctx }
 }
 
-const harness = createHarness()
-await testAsync('apply() 在真实 0.2 校验规则下完成 Remote 挂载与槽位注册', async () => {
+const harness = createHarness('remote:mysql')
+await testAsync('apply() 在 DSH 0.4（remote:mysql）校验规则下完成 Remote 挂载与槽位注册', async () => {
   await materialized.apply(harness.ctx)
   assert.equal(harness.state.contribution !== null, true, 'remote.$mount was never called')
   assert.equal(harness.state.slots.length, 2)
   assert.equal(harness.state.applied, 2)
+})
+
+await testAsync('apply() 同时向后兼容 DSH 0.2（remote.mysql）服务键名', async () => {
+  const legacyHarness = createHarness('remote.mysql')
+  await materialized.apply(legacyHarness.ctx)
+  assert.equal(legacyHarness.state.contribution !== null, true, 'remote.$mount was never called')
+  assert.equal(legacyHarness.state.slots.length, 2)
+  assert.equal(legacyHarness.state.applied, 2)
 })
 
 const contribution = harness.state.contribution

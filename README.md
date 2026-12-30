@@ -75,7 +75,7 @@ The picker changes the session's selected set immediately. A session with multip
 ## Requirements and compatibility
 
 - A DSH installation with the **Web profile** and Node.js **20 or newer**.
-- **DSH 0.2.0-rc.2 or newer, below 0.3.0.** Version 0.2.0 of this plugin migrates its Typert RPC manifest to the DSH 0.2 strict codec contract (`create()` factory) and no longer loads on DSH 0.1.x — use plugin 0.1.11 there.
+- **DSH 0.2.0-rc.2 – 0.2.x or 0.4.0-rc.1 – 0.4.x.** Version 0.2.0 of this plugin migrates its Typert RPC manifest to the strict codec contract (`create()` factory) and no longer loads on DSH 0.1.x — use plugin 0.1.11 there. Version 0.3.4 adds DSH 0.4 support (`remote:mysql` and removal of the renamed `timer` Cordis injection).
 - A MySQL-compatible server reachable through the configured TCP host and port.
 - The connection form currently supports host, port, username, password, default database, table allowlist, and write permission. It does not expose SSL/TLS, Unix socket/named-pipe, or charset options.
 - The `MAX_EXECUTION_TIME` optimizer hint is intended for MySQL versions that support it (MySQL 5.7.8+). MariaDB may handle this hint differently; `SHOW`, `DESCRIBE`, and `EXPLAIN` do not receive the hint.

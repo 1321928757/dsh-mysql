@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.4
+
+- 适配 DSH `0.4.0-rc.1`（同时保持向后兼容 DSH `0.2.x`）：
+  - 客户端移除对 `timer` 服务的 Cordis 注入依赖（`inject: ['remote']`），并将 toast 与设置页提示条的两处定时关闭切换为浏览器原生 `setTimeout` / `clearTimeout` 封装，避免因 DSH 0.4 将 `timer` 更名为 `std:timer` 导致插件永久 pending 或运行期调用 `ctx.timeout` 报错；
+  - 客户端 Remote 命名空间读取优先使用 DSH 0.4 的 `remote:mysql`，并回退兼容 DSH 0.2 的 `remote.mysql`；
+  - `package.json` 扩展 `engines.dsh` 至 `>=0.2.0-rc.2 <0.3.0 || >=0.4.0-rc.1 <0.5.0`，并将可选 peer `@deepseek-ai/cordis` 扩展至 `^4.0.4`；
+  - 更新 `test/client-typert.test.mjs`，同时覆盖 `remote:mysql`（0.4）与 `remote.mysql`（0.2）契约回归校验。
+
 ## v0.3.3
 
 - 修复连接选择面板「透字」：面板背景用的是 DSH 菜单材质（`--dsw-menu-surface-fill`，浅色 α 0.58 / 深色 α 0.45），而材质必须与 `--dsw-menu-backdrop-filter`（`blur(40px) saturate(150%)`）成对使用。此前只取了填充、没取模糊，于是面板变成一块无模糊的半透明板，对话正文原样透出。现两者均通过 `--dm-panel-fill` / `--dm-panel-blur` 收口，换回实体面板只需改这两行。

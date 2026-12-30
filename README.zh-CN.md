@@ -75,7 +75,7 @@ SELECT @@port AS server_port, DATABASE() AS database_name, VERSION() AS server_v
 ## 环境要求与兼容性
 
 - 需要带 **Web profile** 的 DSH 安装，以及 Node.js **20 或更高版本**。
-- **需要 DSH 0.2.0-rc.2 及以上、低于 0.3.0。** 本插件 0.2.0 版把 Typert RPC 清单迁移到 DSH 0.2 的 strict codec 契约（`create()` factory），不再能在 DSH 0.1.x 上加载 —— 那种环境请使用插件 0.1.11。
+- **需要 DSH `0.2.0-rc.2` ~ `0.2.x` 或 `0.4.0-rc.1` ~ `0.4.x`。** 本插件 0.2.0 版把 Typert RPC 清单迁移到 strict codec 契约（`create()` factory），不再能在 DSH 0.1.x 上加载 —— 那种环境请使用插件 0.1.11。0.3.4 版新增 DSH 0.4 兼容（适配 `remote:mysql` 并移除在 0.4 中更名的 `timer` 服务注入）。
 - 需要能通过配置的 TCP 主机与端口访问 MySQL 兼容数据库服务。
 - 当前连接表单支持主机、端口、用户名、密码、默认数据库、表白名单与写权限；没有提供 SSL/TLS、Unix socket / 命名管道或字符集配置项。
 - `MAX_EXECUTION_TIME` 优化器提示面向支持该特性的 MySQL 版本（MySQL 5.7.8+）。MariaDB 对该提示的处理可能不同；`SHOW`、`DESCRIBE`、`EXPLAIN` 不会注入该提示。
